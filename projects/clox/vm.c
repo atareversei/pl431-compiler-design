@@ -83,8 +83,7 @@ static InterpretResult run() {
 #undef BINARY_OP
 }
 
-InterpretResult vm_interpret(Chunk *chunk) {
-  vm.chunk = chunk;
-  vm.ip = vm.chunk->code;
-  return run();
+InterpretResult vm_interpret(const char *source) {
+  compiler_compile(source);
+  return INTERPRET_OK;
 }
