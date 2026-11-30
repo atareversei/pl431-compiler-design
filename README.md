@@ -1,19 +1,25 @@
-# Language Design and Compiler Construction
+# Language Design and Compilers
 
-**Course:** PL431 – Language Design  
-**Focus:** Programming languages and compiler construction  
-**Contents:** Lox interpreter and VM, SQL engine, typed functional language
+**Course:** PL431 – Language Design and Compilers  
+**Contents:** Lox interpreter and VM, language design concerns, type systems
 
 ## Projects
 
-- **Lox Interpreter** – implementation of the Lox programming language
-- **Mini SQL Engine** – query parsing and execution
-- **Typed Functional Language (OCaml)** – minimal language with static type system
+- **Lox Interpreter** – implementation of the Lox programming language interpreter in Rust
+- **Lox VM** - implementation of the Lox programming language VM in C
 
 ## Topics
 
-Lexing and parsing, abstract syntax trees, interpreters, type systems, functional programming, and language semantics.
+- Lexing and parsing
+- AST (abstract syntax trees)
+- Interpreters
+- VMs and Compilers
+- Code generation
+- Type systems
+- Functional programming semantics
 
 ## Technologies
 
-Rust · C · OCaml
+- Rust 
+- C
+- OCaml
