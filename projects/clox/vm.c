@@ -1,6 +1,7 @@
 #include "vm.h"
 #include "chunk.h"
 #include "common.h"
+#include "compiler.h"
 #include "debug.h"
 #include "value.h"
 #include <stdio.h>
@@ -84,6 +85,18 @@ static InterpretResult run() {
 }
 
 InterpretResult vm_interpret(const char *source) {
-  compiler_compile(source);
-  return INTERPRET_OK;
+  Chunk chunk;
+  chunk_init(&chunk);
+
+  if (!compiler_compile(source, &chunk)) {
+    chunk_free(&chunk);
+    return INTERPRET_COMPILE_ERROR;
+  }
+
+  vm.chunk = &chunk;
+  vm.ip = vm.chunk->code;
+
+  InterpretResult result = run();
+  chunk_free(&chunk);
+  return result;
 }
