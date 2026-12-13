@@ -4,11 +4,25 @@
 #include "compiler.h"
 #include "debug.h"
 #include "value.h"
+#include <stdarg.h>
 #include <stdio.h>
 
 VM vm;
 
 static void reset_stack() { vm.stack_top = vm.stack; }
+
+static void runtime_error(const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  vfprintf(stderr, format, args);
+  va_end(args);
+  fputs("\n", stderr);
+
+  size_t instruction = vm.ip - vm.chunk->code - 1;
+  int line = vm.chunk->lines[instruction];
+  fprintf(stderr, "[line %d] in script\n", line);
+  reset_stack();
+}
 
 void vm_init() { reset_stack(); }
 
@@ -24,14 +38,20 @@ Value vm_stack_pop() {
   return *vm.stack_top;
 }
 
+static Value vm_stack_peek(int distance) { return vm.stack_top[-1 - distance]; }
+
 static InterpretResult run() {
 #define READ_BYTE() (*vm.ip++)
 #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
-#define BINARY_OP(op)                                                          \
+#define BINARY_OP(valueType, op)                                               \
   do {                                                                         \
-    double b = vm_stack_pop();                                                 \
-    double a = vm_stack_pop();                                                 \
-    vm_stack_push(a op b);                                                     \
+    if (!IS_NUMBER(vm_stack_peek(0)) || !IS_NUMBER(vm_stack_peek(1))) {        \
+      runtime_error("Operands must be numbers.");                              \
+      return INTERPRET_RUNTIME_ERROR;                                          \
+    }                                                                          \
+    double b = AS_NUMBER(vm_stack_pop());                                      \
+    double a = AS_NUMBER(vm_stack_pop());                                      \
+    vm_stack_push(valueType(a op b));                                          \
   } while (false)
 
   for (;;) {
@@ -53,23 +73,27 @@ static InterpretResult run() {
       break;
     }
     case OP_ADD: {
-      BINARY_OP(+);
+      BINARY_OP(NUMBER_VAL, +);
       break;
     }
     case OP_SUBTRACT: {
-      BINARY_OP(-);
+      BINARY_OP(NUMBER_VAL, -);
       break;
     }
     case OP_MULTIPLY: {
-      BINARY_OP(*);
+      BINARY_OP(NUMBER_VAL, *);
       break;
     }
     case OP_DIVIDE: {
-      BINARY_OP(/);
+      BINARY_OP(NUMBER_VAL, /);
       break;
     }
     case OP_NEGATE: {
-      vm_stack_push(-vm_stack_pop());
+      if (!IS_NUMBER(vm_stack_peek(0))) {
+        runtime_error("Operand must be a number");
+        return INTERPRET_RUNTIME_ERROR;
+      }
+      vm_stack_push(NUMBER_VAL(-AS_NUMBER(vm_stack_pop())));
       break;
     }
     case OP_RETURN: {

@@ -25,4 +25,4 @@ void value_free_array(ValueArray *array) {
   value_init_array(array);
 }
 
-void value_print(Value value) { printf("%g", value); }
+void value_print(Value value) { printf("%g", AS_NUMBER(value)); }
