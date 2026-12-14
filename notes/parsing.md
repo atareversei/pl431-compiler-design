@@ -184,3 +184,41 @@ Backtracking happens for two reasons:
 ## Bottom Up Parsers
 
 Starts from the leaves and works its way top as if they have somehow seen the whole tree beforehand. They try to reduce the leaves to the starting root element, this is why they are also known as shift-reduce parsers.
+
+### LR(1)
+Using cursors, closures, and gotos:
+
+```txt
+S' : S;                       +--------+
+1. S  : X X;                  | X : z. |
+2. X  : y X  +--------z-----> +--------+
+3.   | z;    |                         4 This state is a reduce state, because the dot is at the end
+             +
+     closure 0                           1 This state is special, because it is an accepting state
+ +-----------+                 +---------+
+ | S' : .S   | -------S------> | S' : S. |
+ | S  : .X X |                 +---------+
+ | X  : .y X |                            3
+ | X  : .z   | -------y------> +----------+                          6 Reduce state
+ +-----------+                 | X : y. X |               +----------+
+        |                      | X : .y X | ------X-----> | X : y X. |
+        X                      | X : .z   |               +----------+
+        |   2                  +----------+
+ +----------+
+ | S : X. X |            +----------+
+ | X : .y X | ----X----> | S : X X. |
+ | X : .z   |            +----------+
+ +----------+                       5 Reduce state
+```
+Then we create the LR parsing table:
+
+States     |   Action   | Goto  | 
+           | y   x   $  | S   X |
+0            s3  s4       1   2
+1                    acc
+2            s3  s4           5
+3            s3  s4           6
+4            r3  r3  r3 (reduce with product number 3)
+5            r1  r1  r1 (SLR uses lookahead - look it up) 
+6            r2  r2  r2
+
