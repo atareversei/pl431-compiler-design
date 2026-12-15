@@ -40,6 +40,10 @@ Value vm_stack_pop() {
 
 static Value vm_stack_peek(int distance) { return vm.stack_top[-1 - distance]; }
 
+static bool is_falsey(Value value) {
+  return IS_NIL(value) || (IS_BOOL(value) && !(AS_BOOL(value)));
+}
+
 static InterpretResult run() {
 #define READ_BYTE() (*vm.ip++)
 #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
@@ -72,6 +76,31 @@ static InterpretResult run() {
       vm_stack_push(constant);
       break;
     }
+    case OP_NIL: {
+      vm_stack_push(NIL_VAL());
+      break;
+    }
+    case OP_TRUE: {
+      vm_stack_push(BOOL_VAL(true));
+      break;
+    }
+    case OP_FALSE: {
+      vm_stack_push(BOOL_VAL(false));
+      break;
+    }
+    case OP_EQUAL: {
+      Value b = vm_stack_pop();
+      Value a = vm_stack_pop();
+      vm_stack_push(BOOL_VAL(value_values_equal(a, b)));
+    }
+    case OP_GREATER: {
+      BINARY_OP(BOOL_VAL, >);
+      break;
+    }
+    case OP_LESS: {
+      BINARY_OP(BOOL_VAL, <);
+      break;
+    }
     case OP_ADD: {
       BINARY_OP(NUMBER_VAL, +);
       break;
@@ -86,6 +115,10 @@ static InterpretResult run() {
     }
     case OP_DIVIDE: {
       BINARY_OP(NUMBER_VAL, /);
+      break;
+    }
+    case OP_NOT: {
+      vm_stack_push(BOOL_VAL(is_falsey(vm_stack_pop())));
       break;
     }
     case OP_NEGATE: {

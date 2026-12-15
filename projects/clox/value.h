@@ -34,6 +34,7 @@ typedef struct {
   Value *values;
 } ValueArray;
 
+bool value_values_equal(Value a, Value b);
 void value_init_array(ValueArray *array);
 void value_write_array(ValueArray *array, Value value);
 void value_free_array(ValueArray *array);
