@@ -5,6 +5,7 @@
 #include "debug.h"
 #include "memory.h"
 #include "object.h"
+#include "table.h"
 #include "value.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -30,6 +31,7 @@ static void runtime_error(const char *format, ...) {
 void vm_init() {
   reset_stack();
   vm.objects = NULL;
+  table_init(&vm.strings);
 }
 
 void vm_free() { memory_free_objects(); }
