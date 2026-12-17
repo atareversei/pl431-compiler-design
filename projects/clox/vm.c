@@ -31,10 +31,15 @@ static void runtime_error(const char *format, ...) {
 void vm_init() {
   reset_stack();
   vm.objects = NULL;
+  table_init(&vm.globals);
   table_init(&vm.strings);
 }
 
-void vm_free() { memory_free_objects(); }
+void vm_free() {
+  table_free(&vm.globals);
+  table_free(&vm.strings);
+  memory_free_objects();
+}
 
 void vm_stack_push(Value value) {
   *vm.stack_top = value;
@@ -69,6 +74,7 @@ static void concatenate() {
 static InterpretResult run() {
 #define READ_BYTE() (*vm.ip++)
 #define READ_CONSTANT() (vm.chunk->constants.values[READ_BYTE()])
+#define READ_STRING() AS_STRING(READ_CONSTANT())
 #define BINARY_OP(valueType, op)                                               \
   do {                                                                         \
     if (!IS_NUMBER(vm_stack_peek(0)) || !IS_NUMBER(vm_stack_peek(1))) {        \
@@ -108,6 +114,35 @@ static InterpretResult run() {
     }
     case OP_FALSE: {
       vm_stack_push(BOOL_VAL(false));
+      break;
+    }
+    case OP_POP: {
+      vm_stack_pop();
+      break;
+    }
+    case OP_GET_GLOBAL: {
+      ObjString *name = READ_STRING();
+      Value value;
+      if (!table_get(&vm.globals, name, &value)) {
+        runtime_error("Undefiend variable '%s'.", name->chars);
+        return INTERPRET_RUNTIME_ERROR;
+      }
+      vm_stack_push(value);
+      break;
+    }
+    case OP_DEFINE_GLOBAL: {
+      ObjString *name = READ_STRING();
+      table_set(&vm.globals, name, vm_stack_peek(0));
+      vm_stack_pop();
+      break;
+    }
+    case OP_SET_GLOBAL: {
+      ObjString *name = READ_STRING();
+      if (table_set(&vm.globals, name, vm_stack_pop())) {
+        table_delete(&vm.globals, name);
+        runtime_error("Undefined variable '%s'.", name->chars);
+        return INTERPRET_RUNTIME_ERROR;
+      }
       break;
     }
     case OP_EQUAL: {
@@ -161,15 +196,19 @@ static InterpretResult run() {
       vm_stack_push(NUMBER_VAL(-AS_NUMBER(vm_stack_pop())));
       break;
     }
-    case OP_RETURN: {
+    case OP_PRINT: {
       value_print(vm_stack_pop());
       printf("\n");
+      break;
+    }
+    case OP_RETURN: {
       return INTERPRET_OK;
     }
     }
   }
 #undef READ_BYTE
 #undef READ_CONSTANT
+#undef READ_STRING
 #undef BINARY_OP
 }
 
