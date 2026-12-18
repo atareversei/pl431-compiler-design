@@ -120,6 +120,16 @@ static InterpretResult run() {
       vm_stack_pop();
       break;
     }
+    case OP_GET_LOCAL: {
+      uint8_t slot = READ_BYTE();
+      vm_stack_push(vm.stack[slot]);
+      break;
+    }
+    case OP_SET_LOCAL: {
+      uint8_t slot = READ_BYTE();
+      vm.stack[slot] = vm_stack_peek(0);
+      break;
+    }
     case OP_GET_GLOBAL: {
       ObjString *name = READ_STRING();
       Value value;
